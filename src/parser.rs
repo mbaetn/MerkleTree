@@ -1,5 +1,5 @@
 use clap::Parser;
-use std::{fs, io, path::{Path, PathBuf}};
+use std::{fs, io, path::{Component::{self, CurDir}, Path, PathBuf}};
 
 /// Simple program to construct a Merkle Tree from a directory
 #[derive(Parser, Debug)]
@@ -17,9 +17,18 @@ pub struct Directory{
 }
 
 impl Directory{
+    /// Remove ./ before a path -> ./example becomes example
+    fn normalize_path(path: &Path) -> PathBuf {
+        path.components()
+            .filter(|c| !matches!(c, Component::CurDir))
+            .collect()
+    }
+
     pub fn new(root: &Path) -> Result<Self, io::Error> {
         let mut content_dir = Vec::new();
-        Self::list_dir(root.to_path_buf(), &mut content_dir)?;
+
+        let root_normalized = Self::normalize_path(root);
+        Self::list_dir(root_normalized, &mut content_dir)?;
         content_dir.sort();
         Ok(Self { dir: content_dir})//, root_dir: root.to_path_buf() })
     }
