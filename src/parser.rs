@@ -1,5 +1,6 @@
 use clap::Parser;
-use std::{fs, io, path::{Component::{self, CurDir}, Path, PathBuf}};
+use std::{fs, io, path::Component::CurDir, path::{Path, PathBuf}};
+use crate::{command::Command, hash::HashDigest};
 
 /// Simple program to construct a Merkle Tree from a directory
 #[derive(Parser, Debug)]
@@ -7,7 +8,14 @@ use std::{fs, io, path::{Component::{self, CurDir}, Path, PathBuf}};
 pub struct Args{
     /// Relative directory
     #[arg(short, long)]
-    pub path: PathBuf
+    pub build: Option<PathBuf>,
+    #[arg(short, long)]
+    pub verify: Option<PathBuf>,
+    #[arg(short, long)]
+    pub output: Option<PathBuf>,
+    // #[arg(short, long)]
+    // pub root:
+
 }
 
 #[derive(Debug)]
@@ -16,11 +24,29 @@ pub struct Directory{
     // root_dir: PathBuf,
 }
 
+impl Args{
+
+    pub fn get_command(self) -> Option<Command>{
+        if let Some(path) = self.build{
+            let output_path = match self.output{
+                Some(output_path) => output_path,
+                None => {
+                    path.clone()
+                }
+            };
+            return Some(Command::Build(path, output_path))
+        };
+        if let Some(path) = self.verify{
+            return Some(Command::Verify(path))
+        };
+        None
+    }
+}
 impl Directory{
     /// Remove ./ before a path -> ./example becomes example
     fn normalize_path(path: &Path) -> PathBuf {
         path.components()
-            .filter(|c| !matches!(c, Component::CurDir))
+            .filter(|c| !matches!(c, CurDir))
             .collect()
     }
 
@@ -32,6 +58,8 @@ impl Directory{
         content_dir.sort();
         Ok(Self { dir: content_dir})//, root_dir: root.to_path_buf() })
     }
+
+
     fn list_dir(path: PathBuf, content_dir: &mut Vec<PathBuf>) -> Result<(), io::Error>{
         let files = fs::read_dir(path)?;
 

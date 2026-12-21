@@ -1,12 +1,13 @@
 use std::io;
 use std::path::Path;
 
+use crate::proof::{ProofInstance, Direction};
 use crate::tree::leaf::Leaf;
 use crate::hash::{HashDigest, Hasher};
+use serde::{Deserialize, Serialize};
 
 
-
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum MerkleNode{
     LeafNode(Leaf),
     Node {
@@ -89,7 +90,7 @@ impl MerkleNode{
                         let new_left = left.add(filename)?;
                         let left_child = Box::new(new_left);
                         let left_hash : HashDigest = *left_child.hash();
-                        let new_hash = Hasher::combine_hash(&left_hash, hash);
+                        let new_hash = Hasher::combine_hash(&left_hash, &hash);
                         MerkleNode::Node{
                             hash: new_hash,
                             left: left_child,
@@ -99,6 +100,38 @@ impl MerkleNode{
                 return Ok(new_node)
             }
 
+        }
+    }
+
+
+
+    pub fn generate_proof(&self,leaf: &Leaf) ->Option<ProofInstance>{
+        let target_hash = leaf.hash().clone();
+        let mut uncles : Vec<(HashDigest, Direction)> = Vec::new();
+
+        if Self::collect_uncles(self, &target_hash, &mut uncles){
+            Some(ProofInstance::new(target_hash, uncles ))
+        }
+        else {
+            None
+        }
+    }
+
+    fn collect_uncles(node: &MerkleNode, target_hash: &HashDigest, uncles: &mut Vec<(HashDigest, Direction)>) -> bool{
+        match node{
+            MerkleNode::LeafNode(leaf) => leaf.hash() == target_hash,
+            MerkleNode::Node { hash: _, left, right } => {
+                if Self::collect_uncles(left, target_hash, uncles) {
+                    uncles.push((right.hash().clone(), Direction::Right));
+                    true
+                } else if Self::collect_uncles(right, target_hash, uncles) {
+                    uncles.push((left.hash().clone(), Direction::Left));
+                    true
+                }
+                else {
+                    false
+                }
+            }
         }
     }
 

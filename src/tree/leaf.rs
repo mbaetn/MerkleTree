@@ -1,8 +1,10 @@
 use std::path::{Path, PathBuf};
 
 use crate::hash::HashDigest;
+use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone)]
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Leaf{
     filename: PathBuf,
     hash: HashDigest,

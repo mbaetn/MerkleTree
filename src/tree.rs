@@ -1,12 +1,15 @@
 use core::fmt;
 use std::{fmt::{Display, Formatter}, io, path::Path};
-mod leaf;
+pub mod leaf;
 use leaf::Leaf;
 mod node;
 use node::MerkleNode;
 use crate::hash::{HashDigest, Hasher};
+use crate::proof::{ProofInstance, Direction};
+use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Default)]
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct  MerkleTree{
     root: Option<MerkleNode>,
 }
@@ -46,6 +49,18 @@ impl MerkleTree{
         }
         Ok(())
     }
+
+    /// Construct a ProofInstance : uncles and initial hash
+    pub fn generate_proof(&self, leaf: &Leaf) -> Option<ProofInstance>{
+        match self.root.as_ref() {
+            None => None,
+            Some(root) => root.generate_proof(leaf),
+        }
+    }
+
+
+
+
 }
 
 impl Display for MerkleTree{
